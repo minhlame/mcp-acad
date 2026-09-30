@@ -1,0 +1,97 @@
+AutoCAD MCP - Installation Guide
+================================
+
+AutoCAD MCP lets Claude drive AutoCAD: drawings, entities, layers, blocks,
+P&ID symbols, AutoLISP, and C# code run inside the open drawing.
+
+
+REQUIREMENTS
+------------
+- Windows 10 or 11 (64-bit)
+- Claude Desktop, signed in
+- AutoCAD LT 2024 or newer, or full AutoCAD 2021-2027
+  (without AutoCAD, the server can still generate DXF files headless)
+
+No administrator rights and no Python are needed.
+
+
+1. RUN SETUP
+------------
+1. Save your drawings and CLOSE AUTOCAD. It locks the add-in files.
+2. Run AutoCAD-MCP-Setup-<version>.exe and click through the wizard.
+
+Setup installs, for the current Windows user only:
+- the AutoCAD MCP Bridge add-in (full AutoCAD 2021-2027), in
+    %APPDATA%\Autodesk\ApplicationPlugins\AcadMcpBridge.bundle
+- the AutoLISP dispatcher and the Claude Desktop extension, in
+    %LOCALAPPDATA%\Programs\AutoCAD MCP
+
+
+2. ADD THE EXTENSION TO CLAUDE DESKTOP
+--------------------------------------
+On the last page of Setup, leave "Install the AutoCAD MCP extension in
+Claude Desktop" ticked and click Finish. Claude Desktop opens an install
+prompt: click Install.
+
+If no prompt appears, open Claude Desktop > Settings > Extensions >
+Advanced settings > Install Extension, and choose:
+    %LOCALAPPDATA%\Programs\AutoCAD MCP\MCP-ACAD.mcpb
+
+Restart Claude Desktop if the AutoCAD tools do not appear.
+
+
+3. LOAD THE LISP DISPATCHER IN AUTOCAD
+--------------------------------------
+This step is needed for AutoCAD LT, and for the drawing tools in full
+AutoCAD.
+
+1. Start AutoCAD and open a drawing.
+2. Type APPLOAD and press Enter.
+3. Browse to
+    %LOCALAPPDATA%\Programs\AutoCAD MCP\lisp-code\mcp_dispatch.lsp
+   and click Load. The command line shows "MCP Dispatch ... loaded".
+4. To load it automatically every time: in the same APPLOAD dialog, click
+   Contents... under Startup Suite, then Add... and pick the same file.
+
+
+4. CHECK THE C# BRIDGE (FULL AUTOCAD ONLY)
+------------------------------------------
+Type MCPBRIDGE in AutoCAD. It should report that the bridge is listening
+on http://localhost:8766/. AutoCAD LT cannot load .NET add-ins, so skip
+this step on LT.
+
+
+5. TEST IT
+----------
+With AutoCAD open, ask Claude:
+    "Check the AutoCAD MCP status"
+It should report the backend "file_ipc". If it reports "ezdxf", AutoCAD
+is not running or mcp_dispatch.lsp is not loaded in the current drawing.
+
+
+USING CLAUDE CODE INSTEAD OF CLAUDE DESKTOP
+-------------------------------------------
+Install the extension in Claude Desktop once (step 2). Claude Desktop
+unpacks the server into a folder under
+    %APPDATA%\Claude\Claude Extensions\
+that ends in "mcp-acad". Register that server with Claude Code:
+    claude mcp add MCP-ACAD -e AUTOCAD_MCP_BACKEND=auto -- "<that folder>\server\autocad-mcp.exe"
+
+
+TROUBLESHOOTING
+---------------
+- "AutoCAD is running" during Setup: close every AutoCAD window, then
+  click Retry.
+- Commands time out: make sure mcp_dispatch.lsp is loaded in the drawing
+  that is currently active, and that no AutoCAD command is waiting for
+  input.
+- Bridge log: %TEMP%\autocad_mcp_bridge.log
+
+
+UPDATE OR UNINSTALL
+-------------------
+- Update: close AutoCAD and run the newer Setup. Then install the new
+  MCP-ACAD.mcpb in Claude Desktop again (step 2).
+- Uninstall: Windows Settings > Apps > Installed apps > AutoCAD MCP >
+  Uninstall (close AutoCAD first). Then remove the extension in
+  Claude Desktop > Settings > Extensions.

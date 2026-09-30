@@ -157,6 +157,28 @@ Screenshots use `PrintWindow` (Win32) for the File IPC backend — works even wh
 
 > `execute_lisp` runs arbitrary AutoLISP code (File IPC only). Pass `data: {code: "(+ 1 2)"}`. This turns the server into an extensible automation platform — any valid AutoLISP expression can be executed.
 
+### `send_code_to_autocad` — Run C# inside full AutoCAD
+
+The AutoCAD counterpart of `send_code_to_revit` / `send_code_to_navisworks`. Sends the body of
+
+```csharp
+public static object Execute(Document document, Database database, Editor editor,
+                             Transaction transaction, object[] parameters)
+```
+
+to the **AutoCAD MCP Bridge** add-in, which compiles it with Roslyn and runs it on AutoCAD's main thread with the drawing locked and `transaction` already started. The transaction commits when the code returns and rolls back if it throws; `dry_run: true` always rolls back. The return value comes back as JSON.
+
+Requires **full AutoCAD 2021–2027** (AutoCAD LT cannot load .NET add-ins). The add-in is built three times and AutoCAD loads the matching one: .NET Framework 4.8 for 2021–2024, .NET 8 for 2025–2026, .NET 10 for 2027. It does not use the File IPC backend, so it works without `mcp_dispatch.lsp`.
+
+The Windows installer (below) installs the add-in. From a clone, install it with (needs the .NET 10 SDK, which `installer\build.ps1` downloads to `installer\.tools`; no admin rights):
+
+```powershell
+addin\Install-Addin.ps1
+addin\Install-Addin.ps1 -Uninstall
+```
+
+It installs to `%APPDATA%\Autodesk\ApplicationPlugins\AcadMcpBridge.bundle` and loads with every AutoCAD start-up. Type `MCPBRIDGE` in AutoCAD to check that it is listening on `http://localhost:8766/`. The listener only accepts local requests without a browser `Origin` header, so web pages cannot reach it. Log: `%TEMP%\autocad_mcp_bridge.log`.
+
 ## Architecture
 
 ```
@@ -165,10 +187,12 @@ MCP Client (Claude)
     ▼
 Python MCP Server (autocad_mcp)
     │
-    ├── File IPC Backend ──► C:/temp/*.json ──► mcp_dispatch.lsp (AutoCAD LT)
+    ├── File IPC Backend ──► %USERPROFILE%/.autocad_mcp/*.json ──► mcp_dispatch.lsp (AutoCAD LT)
     │   PostMessageW(WM_CHAR) to MDIClient — no focus steal
     │
-    └── ezdxf Backend ──► in-memory DXF (headless, no AutoCAD needed)
+    ├── ezdxf Backend ──► in-memory DXF (headless, no AutoCAD needed)
+    │
+    └── send_code_to_autocad ──► HTTP localhost:8766 ──► AcadMcpBridge.dll (full AutoCAD)
 ```
 
 The File IPC backend sends keystrokes to AutoCAD's MDIClient window via `PostMessageW(WM_CHAR)`, triggering the `(c:mcp-dispatch)` AutoLISP command. This approach does **not** steal window focus — you can continue working in other applications while automation runs.
@@ -178,11 +202,30 @@ The File IPC backend sends keystrokes to AutoCAD's MDIClient window via `PostMes
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `AUTOCAD_MCP_BACKEND` | `auto` | Backend selection: `auto`, `file_ipc`, `ezdxf` |
-| `AUTOCAD_MCP_IPC_DIR` | `C:/temp` | Directory for IPC command/result JSON files (must match on both Python and LISP sides) |
+| `AUTOCAD_MCP_IPC_DIR` | `%USERPROFILE%/.autocad_mcp` | Directory for IPC command/result JSON files (must match on both Python and LISP sides) |
 | `AUTOCAD_MCP_IPC_TIMEOUT` | `10.0` | IPC command timeout in seconds (1-300) |
 | `AUTOCAD_MCP_ONLY_TEXT` | `false` | Disable screenshot capture (text feedback only) |
+| `AUTOCAD_MCP_BRIDGE_PORT` | `8766` | Port of the .NET bridge add-in. Set it as a Windows user environment variable so AutoCAD sees the same value |
 
-> **Note:** If you change `AUTOCAD_MCP_IPC_DIR`, you must also update the `*mcp-ipc-dir*` variable in `mcp_dispatch.lsp` to match.
+> **Note:** `mcp_dispatch.lsp` reads the same `AUTOCAD_MCP_IPC_DIR` / `USERPROFILE` variables, so both sides agree by default. If you set `AUTOCAD_MCP_IPC_DIR` only in the MCP client config, AutoCAD won't see it — set it as a Windows user environment variable instead, or edit `*mcp-ipc-dir*` in `mcp_dispatch.lsp` to match. Avoid folders under `AppData` if you use Microsoft Store Python: it redirects those writes into its own package folder, where AutoCAD can't see them.
+
+## Windows installer (Claude Desktop)
+
+`AutoCAD-MCP-Setup-<version>.exe` installs everything for one user, without admin rights and without Python:
+
+- the MCP server as a Claude Desktop extension (`MCP-ACAD.mcpb`, a frozen `autocad-mcp.exe`); the last page of Setup opens it so Claude Desktop shows its install prompt
+- the AutoCAD MCP Bridge add-in for full AutoCAD 2021–2027
+- `mcp_dispatch.lsp` in `%LOCALAPPDATA%\Programs\AutoCAD MCP\lisp-code` (load it with `APPLOAD`)
+
+Close AutoCAD before installing or uninstalling: it locks the add-in. Uninstalling removes the add-in and the LISP files; remove the extension in Claude Desktop > Settings > Extensions.
+
+Build it with:
+
+```powershell
+installer\build.ps1        # -> installer\dist\AutoCAD-MCP-Setup-<version>.exe
+```
+
+It needs Python 3.10+, Node.js (for `npx @anthropic-ai/mcpb`) and Inno Setup 6, and downloads the .NET 10 SDK and .NET 8 runtime into `installer\.tools` on first run. The version comes from `pyproject.toml`. Headless screenshots (matplotlib) are not included; the frozen server skips them.
 
 ## Development
 
@@ -190,6 +233,8 @@ The File IPC backend sends keystrokes to AutoCAD's MDIClient window via `PostMes
 uv sync
 uv run pytest tests/ -v
 ```
+
+Headless screenshots need the optional extra: `pip install -e .[render]`.
 
 ## AutoCAD LT AutoLISP Compatibility
 

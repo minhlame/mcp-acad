@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Autoloader manifest for AcadMcpBridge.bundle. Install-Addin.ps1 lays out
+
+    AcadMcpBridge.bundle\PackageContents.xml
+    AcadMcpBridge.bundle\Contents\net48\    AutoCAD 2021-2024 (R24.x)
+    AcadMcpBridge.bundle\Contents\net8\     AutoCAD 2025-2026 (R25.x)
+    AcadMcpBridge.bundle\Contents\net10\    AutoCAD 2027+     (R26.x)
+    AcadMcpBridge.bundle\Contents\roslyn\   C# compiler shared by all three
+
+  and AutoCAD loads the component matching its release at every start-up.
+  Platform "AutoCAD*" covers full AutoCAD and its verticals, not AutoCAD LT.
+  R26 has no SeriesMax, so later releases try the .NET 10 build; a release
+  that breaks binary compatibility needs its own build.
+-->
+<ApplicationPackage SchemaVersion="1.0"
+                    AppVersion="1.1.0"
+                    Name="AutoCAD MCP Bridge"
+                    Description="HTTP bridge that lets the AutoCAD MCP server run C# code inside AutoCAD"
+                    Author="MCP-ACAD"
+                    ProductCode="{6E4C1F0A-8B2D-4C57-9A31-2F7D5B8E1C44}"
+                    UpgradeCodes="{0B9E7A52-3C1D-4F86-B2E4-9D6A1C3F5E27}">
+  <CompanyDetails Name="MCP-ACAD" />
+  <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.0" />
+
+  <Components Description="AutoCAD 2021-2024 (.NET Framework 4.8)">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.0" SeriesMax="R24.3" />
+    <ComponentEntry AppName="AcadMcpBridge" ModuleName="./Contents/net48/AcadMcpBridge.dll"
+                    AppDescription="AutoCAD MCP Bridge" LoadOnAutoCADStartup="True">
+      <Commands GroupName="MCPBRIDGE"><Command Global="MCPBRIDGE" Local="MCPBRIDGE" /></Commands>
+    </ComponentEntry>
+  </Components>
+
+  <Components Description="AutoCAD 2025-2026 (.NET 8)">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R25.0" SeriesMax="R25.9" />
+    <ComponentEntry AppName="AcadMcpBridge" ModuleName="./Contents/net8/AcadMcpBridge.dll"
+                    AppDescription="AutoCAD MCP Bridge" LoadOnAutoCADStartup="True">
+      <Commands GroupName="MCPBRIDGE"><Command Global="MCPBRIDGE" Local="MCPBRIDGE" /></Commands>
+    </ComponentEntry>
+  </Components>
+
+  <Components Description="AutoCAD 2027 and later (.NET 10)">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R26.0" />
+    <ComponentEntry AppName="AcadMcpBridge" ModuleName="./Contents/net10/AcadMcpBridge.dll"
+                    AppDescription="AutoCAD MCP Bridge" LoadOnAutoCADStartup="True">
+      <Commands GroupName="MCPBRIDGE"><Command Global="MCPBRIDGE" Local="MCPBRIDGE" /></Commands>
+    </ComponentEntry>
+  </Components>
+</ApplicationPackage>

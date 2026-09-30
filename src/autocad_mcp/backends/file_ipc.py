@@ -1,10 +1,10 @@
 """File-based IPC backend for AutoCAD LT.
 
 Protocol:
-1. Python writes JSON command to C:/temp/autocad_mcp_cmd_{request_id}.json
+1. Python writes JSON command to {IPC_DIR}/autocad_mcp_cmd_{request_id}.json
 2. Python types the fixed string "(c:mcp-dispatch)" + Enter
 3. LISP reads cmd, dispatches via command map, writes result to
-   C:/temp/autocad_mcp_result_{request_id}.json
+   {IPC_DIR}/autocad_mcp_result_{request_id}.json
 4. Python polls for result file (100ms intervals, 10s timeout)
 """
 

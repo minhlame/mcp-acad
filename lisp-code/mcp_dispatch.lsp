@@ -1,10 +1,10 @@
 ;;; mcp_dispatch.lsp — File-based IPC dispatcher for AutoCAD MCP v3.1
 ;;;
 ;;; Protocol:
-;;;   1. Python writes command JSON to C:/temp/autocad_mcp_cmd_{id}.json
+;;;   1. Python writes command JSON to <ipc-dir>/autocad_mcp_cmd_{id}.json
 ;;;   2. Python types "(c:mcp-dispatch)" + Enter
 ;;;   3. This function reads cmd, dispatches via command map, writes result JSON
-;;;   4. Python polls for C:/temp/autocad_mcp_result_{id}.json
+;;;   4. Python polls for <ipc-dir>/autocad_mcp_result_{id}.json
 ;;;
 ;;; SECURITY: No raw eval — dispatcher uses a command whitelist/map.
 ;;; Compatible with AutoCAD LT 2024+.
@@ -14,8 +14,20 @@
   (defun report-error (msg) (princ (strcat "\nERROR: " msg)))
 )
 
-;; IPC directory
-(setq *mcp-ipc-dir* "C:/temp/")
+;; IPC directory -- must match IPC_DIR in src/autocad_mcp/config.py.
+;; Defaults to %USERPROFILE%/.autocad_mcp/ because C:/temp needs write
+;; access to the drive root, which managed Windows machines often deny, and
+;; Microsoft Store Python redirects AppData writes where AutoCAD can't see them.
+(setq *mcp-ipc-dir*
+  (cond
+    ((getenv "AUTOCAD_MCP_IPC_DIR")
+     (strcat (vl-string-right-trim "/\\" (getenv "AUTOCAD_MCP_IPC_DIR")) "/"))
+    ((getenv "USERPROFILE")
+     (strcat (getenv "USERPROFILE") "/.autocad_mcp/"))
+    (T "C:/temp/")
+  )
+)
+(vl-mkdir (vl-string-right-trim "/" *mcp-ipc-dir*))
 
 ;; -----------------------------------------------------------------------
 ;; JSON-like output helpers (minimal, no external library)

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Compiles sample snippets with SnippetCompiler on each runtime the add-in
+    targets, against the AutoCAD API assemblies from the NuGet cache (restored
+    by ../../AcadMcpBridge.csproj). It checks the compile path only; running
+    snippets needs AutoCAD. Run: installer\build.ps1 -Test, or
+      dotnet run -f net8.0-windows -c Release
+  -->
+
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0-windows;net10.0-windows</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <LangVersion>10.0</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>AcadMcpBridge</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\SnippetCompiler.cs" Link="SnippetCompiler.cs" />
+  </ItemGroup>
+
+</Project>

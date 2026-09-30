@@ -1,0 +1,38 @@
+{
+  "manifest_version": "0.2",
+  "name": "MCP-ACAD",
+  "display_name": "AutoCAD MCP",
+  "version": "0.0.0",
+  "description": "MCP server for AutoCAD and AutoCAD LT: drawing, entities, layers, blocks, P&ID, AutoLISP and C# code execution.",
+  "long_description": "Drives AutoCAD from Claude. AutoCAD LT 2024+ and full AutoCAD work through the AutoLISP dispatcher (mcp_dispatch.lsp, loaded with APPLOAD). Full AutoCAD 2021-2027 also gets send_code_to_autocad, which runs C# inside the open drawing through the AutoCAD MCP Bridge add-in. Without AutoCAD the server falls back to headless DXF generation. Install with the AutoCAD MCP Setup program, which also installs the add-in and the LISP files.",
+  "author": {
+    "name": "Archetype Vietnam BIM Team 2026"
+  },
+  "keywords": ["MCP", "AutoCAD", "AutoCAD LT", "DWG", "Archetype Vietnam"],
+  "license": "MIT",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/autocad-mcp.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/autocad-mcp.exe",
+      "args": [],
+      "env": {
+        "AUTOCAD_MCP_BACKEND": "auto"
+      }
+    }
+  },
+  "tools": [
+    {"name": "drawing", "description": "Create, open, save, inspect and export drawings"},
+    {"name": "entity", "description": "Create, query, modify and delete entities"},
+    {"name": "layer", "description": "Create and manage layers"},
+    {"name": "block", "description": "Define, insert and inspect blocks and attributes"},
+    {"name": "annotation", "description": "Text, dimensions and leaders"},
+    {"name": "pid", "description": "P&ID operations with the CTO symbol library"},
+    {"name": "view", "description": "Zoom, pan and screenshots"},
+    {"name": "system", "description": "Status, backend management and AutoLISP execution"},
+    {"name": "send_code_to_autocad", "description": "Run C# inside full AutoCAD through the MCP Bridge add-in"}
+  ],
+  "compatibility": {
+    "platforms": ["win32"]
+  }
+}

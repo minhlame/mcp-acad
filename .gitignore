@@ -66,3 +66,15 @@ PIDv4-CTO/
 
 # pytest
 .pytest_cache/
+
+# AutoCAD .NET add-in build output
+addin/bin/
+addin/obj/
+addin/tests/*/bin/
+addin/tests/*/obj/
+
+# Installer build (installer/build.ps1)
+installer/.tools/
+installer/build/
+installer/stage/
+installer/dist/

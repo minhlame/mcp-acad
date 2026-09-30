@@ -1,6 +1,7 @@
 """Tests for screenshot providers — no AutoCAD needed."""
 
 import base64
+import importlib.util
 import io
 
 import ezdxf
@@ -30,6 +31,8 @@ class TestNullProvider:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.skipif(importlib.util.find_spec("matplotlib") is None,
+                    reason="matplotlib is an optional extra (autocad-mcp[render])")
 class TestMatplotlibProvider:
     def test_no_doc_returns_none(self):
         provider = MatplotlibScreenshotProvider()

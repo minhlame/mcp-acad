@@ -68,6 +68,10 @@ class MatplotlibScreenshotProvider(ScreenshotProvider):
             plt.close(fig)
             buf.seek(0)
             return base64.b64encode(buf.read()).decode("ascii")
+        except ImportError:
+            log.info("headless_screenshot_unavailable",
+                     hint="matplotlib not installed; pip install autocad-mcp[render]")
+            return None
         except Exception as e:
             log.warning("matplotlib_screenshot_failed", error=str(e))
             return None

@@ -11,8 +11,36 @@ import structlog
 log = structlog.get_logger()
 
 # Paths
-LISP_DIR = Path(__file__).resolve().parent.parent.parent / "lisp-code"
-IPC_DIR = Path(os.environ.get("AUTOCAD_MCP_IPC_DIR", "C:/temp"))
+def _default_lisp_dir() -> Path:
+    """Where mcp_dispatch.lsp lives: the repo, or the Windows installer's folder.
+
+    The frozen server (installer/) runs from Claude Desktop's extension folder;
+    the installer puts the LISP files in a fixed per-user location instead.
+    """
+    if getattr(sys, "frozen", False):
+        return Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "AutoCAD MCP" / "lisp-code"
+    return Path(__file__).resolve().parent.parent.parent / "lisp-code"
+
+
+LISP_DIR = Path(os.environ.get("AUTOCAD_MCP_LISP_DIR") or _default_lisp_dir())
+
+
+def _default_ipc_dir() -> str:
+    """Per-user IPC directory; mcp_dispatch.lsp derives the same default.
+
+    C:/temp needs write access to the drive root, which managed Windows
+    machines often deny to standard users. AppData is avoided too: Microsoft
+    Store Python redirects AppData writes into its package folder, where
+    AutoCAD never sees them.
+    """
+    profile = os.environ.get("USERPROFILE")
+    return str(Path(profile) / ".autocad_mcp") if profile else "C:/temp"
+
+
+IPC_DIR = Path(os.environ.get("AUTOCAD_MCP_IPC_DIR") or _default_ipc_dir())
+
+# .NET bridge add-in (addin/) for send_code_to_autocad; full AutoCAD only
+BRIDGE_PORT = int(os.environ.get("AUTOCAD_MCP_BRIDGE_PORT", "8766"))
 
 # Backend selection
 BACKEND_DEFAULT = "auto"  # auto | file_ipc | ezdxf

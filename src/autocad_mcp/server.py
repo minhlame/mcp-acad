@@ -1,13 +1,18 @@
-"""AutoCAD MCP Server v3.1 — 8 consolidated tools with operation dispatch.
+"""AutoCAD MCP Server v3.2 — 8 consolidated tools with operation dispatch,
+plus send_code_to_autocad for C# through the .NET bridge add-in.
 
-Tools: drawing, entity, layer, block, annotation, pid, view, system
+Tools: drawing, entity, layer, block, annotation, pid, view, system,
+send_code_to_autocad
 """
 
 from __future__ import annotations
 
+import asyncio
+
 import structlog
 from mcp.server.fastmcp import FastMCP
 
+from autocad_mcp import code_bridge
 from autocad_mcp.client import (
     _error,
     _json,
@@ -520,6 +525,66 @@ async def system(
 
 
 # ==========================================================================
+# 9. send_code_to_autocad — C# execution through the .NET bridge add-in
+# ==========================================================================
+
+
+@mcp.tool(annotations={"title": "Send C# Code to AutoCAD", "readOnlyHint": False, "destructiveHint": True})
+@_safe("send_code_to_autocad")
+async def send_code_to_autocad(
+    code: str,
+    parameters: list | None = None,
+    usings: list[str] | None = None,
+    dry_run: bool = False,
+    timeout_seconds: float = 120,
+) -> str:
+    """Send C# code to AutoCAD for execution: the AutoCAD counterpart of
+    send_code_to_revit and send_code_to_navisworks. Use it for anything the
+    other tools do not cover. Needs full AutoCAD 2021-2024 with the MCP Bridge
+    add-in (addin/); AutoCAD LT cannot run .NET code, use
+    system(operation="execute_lisp") there instead.
+
+    `code` is the BODY of
+        public static object Execute(Document document, Database database,
+            Editor editor, Transaction transaction, object[] parameters)
+    `document` is the active drawing (already locked), `transaction` is already
+    started: open objects with transaction.GetObject(...) and do NOT commit or
+    dispose it. The bridge commits when your code returns and rolls every
+    change back if it throws; dry_run=true always rolls back (preview a change
+    safely). `parameters` holds the values passed below (JSON numbers arrive as
+    double).
+
+    Whatever you `return` comes back as JSON; `return` is optional. Return plain
+    data (anonymous objects, dictionaries, lists, strings, numbers). Point3d /
+    Vector3d become [x, y, z], Extents3d {min, max}, ObjectId {handle, class},
+    DBObjects {type, handle, layer}. Lists are capped at 1000 items.
+    Console.WriteLine output is returned as `output`; editor.WriteMessage
+    prints to the AutoCAD command line.
+
+    Pre-imported: System, System.Collections.Generic, System.IO, System.Linq,
+    System.Text, Autodesk.AutoCAD.ApplicationServices / Colors /
+    DatabaseServices / EditorInput / Geometry / Runtime. `Exception` means
+    System.Exception and `Application` the AutoCAD one. Compiled with Roslyn
+    (modern C#). On failure success=false with stage='compile' (errors with line
+    numbers relative to your code) or stage='runtime' (exception, stack trace).
+
+    Example:
+        var ms = (BlockTableRecord)transaction.GetObject(
+            SymbolUtilityServices.GetBlockModelSpaceId(database), OpenMode.ForRead);
+        return ms.Cast<ObjectId>().GroupBy(id => id.ObjectClass.DxfName)
+                 .Select(g => new { type = g.Key, count = g.Count() });
+    """
+    payload = {
+        "code": code,
+        "parameters": parameters or [],
+        "usings": usings or [],
+        "dry_run": dry_run,
+    }
+    result = await asyncio.to_thread(code_bridge.post, "/code/execute", payload, timeout_seconds)
+    return _json(result)
+
+
+# ==========================================================================
 # Main entry point
 # ==========================================================================
 
@@ -546,5 +611,5 @@ def main():
         ],
     )
 
-    log.info("autocad_mcp_starting", version="3.1.0")
+    log.info("autocad_mcp_starting", version="3.2.0")
     mcp.run(transport="stdio")

@@ -1,0 +1,101 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    ============================================================================
+    AutoCAD MCP Bridge: in-process add-in for full AutoCAD 2021 and newer
+
+    Builds AcadMcpBridge.dll, which hosts a small HTTP listener on
+    http://localhost:8766/ inside AutoCAD. The Python MCP server
+    (../src/autocad_mcp/code_bridge.py) POSTs C# snippets to /code/execute.
+
+    One build per AutoCAD .NET generation; PackageContents.xml maps each
+    AutoCAD release to its folder:
+
+      net48            AutoCAD 2021-2024 (R24.x)  bin\Release\net48\
+      net8.0-windows   AutoCAD 2025-2026 (R25.x)  bin\Release\net8.0-windows\
+                       (their .NET 10 updates still run .NET 8 add-ins)
+      net10.0-windows  AutoCAD 2027      (R26.x)  bin\Release\net10.0-windows\
+
+    Building net10.0-windows needs the .NET 10 SDK (installer\build.ps1 uses a
+    local copy in installer\.tools). AutoCAD LT cannot load .NET add-ins.
+
+    Dependencies:
+      AutoCAD.NET / .Core / .Model (NuGet, Autodesk)   API assemblies, compile
+                           time only. Private=false keeps them out of the
+                           output; AutoCAD supplies them at runtime. Using the
+                           packages means AutoCAD need not be installed to build.
+      Microsoft.Net.Compilers.Toolset  build-time only: Roslyn's .NET Framework
+                           csc.exe is copied to <output>\roslyn\ and run as a
+                           separate process by SnippetCompiler.
+    ============================================================================
+  -->
+
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0-windows;net10.0-windows</TargetFrameworks>
+    <OutputType>Library</OutputType>
+    <AssemblyName>AcadMcpBridge</AssemblyName>
+    <RootNamespace>AcadMcpBridge</RootNamespace>
+    <Version>1.1.0</Version>
+    <LangVersion>10.0</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- AutoCAD's API assemblies reference WPF (WindowsBase 4.0); referencing the
+         WPF framework lets .NET 8+ unify that with its own version. -->
+    <UseWPF Condition="'$(TargetFramework)' != 'net48'">true</UseWPF>
+  </PropertyGroup>
+
+  <!-- AutoCAD API per target. PackageDownload fetches the packages without
+       resolving their dependencies: AutoCAD.NET 25.0.0 declares a pre-release
+       AutoCAD.NET.Core that was never published. Referencing the first release
+       of each generation keeps the build loadable by every release after it. -->
+  <PropertyGroup>
+    <AcadApiVersion Condition="'$(TargetFramework)' == 'net48'">24.0.0</AcadApiVersion>
+    <AcadApiVersion Condition="'$(TargetFramework)' == 'net8.0-windows'">25.0.0</AcadApiVersion>
+    <AcadApiVersion Condition="'$(TargetFramework)' == 'net10.0-windows'">26.0.0</AcadApiVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageDownload Include="AutoCAD.NET" Version="[$(AcadApiVersion)]" />
+    <PackageDownload Include="AutoCAD.NET.Core" Version="[$(AcadApiVersion)]" />
+    <PackageDownload Include="AutoCAD.NET.Model" Version="[$(AcadApiVersion)]" />
+  </ItemGroup>
+
+  <Target Name="ReferenceAutoCADApi" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <AcadApiDll Include="$(NuGetPackageRoot)autocad.net\$(AcadApiVersion)\lib\**\acmgd.dll" />
+      <AcadApiDll Include="$(NuGetPackageRoot)autocad.net.core\$(AcadApiVersion)\lib\**\accoremgd.dll" />
+      <AcadApiDll Include="$(NuGetPackageRoot)autocad.net.model\$(AcadApiVersion)\lib\**\acdbmgd.dll" />
+      <!-- A file path as Include is resolved directly; Private=false keeps it out of the output. -->
+      <Reference Include="@(AcadApiDll)" Private="false" />
+    </ItemGroup>
+    <Error Condition="'@(AcadApiDll->Count())' != '3'"
+           Text="Expected acmgd, accoremgd and acdbmgd for AutoCAD API $(AcadApiVersion) under $(NuGetPackageRoot); found: @(AcadApiDll)" />
+  </Target>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Net.Compilers.Toolset" Version="4.11.0"
+                      ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <!-- Test harness sources live under tests\ and are built by their own project. -->
+  <ItemGroup>
+    <Compile Remove="tests\**" />
+    <None Remove="tests\**" />
+  </ItemGroup>
+
+  <Target Name="CopyRoslynCompiler" AfterTargets="Build" Condition="'$(TargetFramework)' != ''">
+    <ItemGroup>
+      <RoslynCompilerFiles Include="$(PkgMicrosoft_Net_Compilers_Toolset)\tasks\net472\**\*" />
+    </ItemGroup>
+    <Error Condition="'@(RoslynCompilerFiles)' == ''"
+           Text="Roslyn compiler not found under $(PkgMicrosoft_Net_Compilers_Toolset)\tasks\net472 - run dotnet restore." />
+    <Copy SourceFiles="@(RoslynCompilerFiles)"
+          DestinationFiles="@(RoslynCompilerFiles->'$(OutDir)roslyn\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>
