@@ -31,26 +31,77 @@ TIMEOUT = IPC_TIMEOUT  # seconds (configurable via AUTOCAD_MCP_IPC_TIMEOUT)
 STALE_THRESHOLD = 60.0  # clean up files older than this
 
 
+# Full AutoCAD and every vertical built on it (Civil 3D, Map 3D, Plant 3D,
+# Architecture, MEP, Electrical, Mechanical, Advance Steel) run as acad.exe.
+AUTOCAD_EXES = frozenset({"acad.exe", "acadlt.exe"})
+
+
+def _process_exe_name(hwnd: int) -> str:
+    """Lower-case executable name of the process that owns hwnd ('' if unknown)."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    kernel32 = ctypes.windll.kernel32
+    pid = wintypes.DWORD()
+    user32.GetWindowThreadProcessId(wintypes.HWND(hwnd), ctypes.byref(pid))
+    if not pid.value:
+        return ""
+    handle = kernel32.OpenProcess(0x1000, False, pid.value)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return ""
+    try:
+        buf = ctypes.create_unicode_buffer(1024)
+        size = wintypes.DWORD(len(buf))
+        if not kernel32.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(size)):
+            return ""
+        return os.path.basename(buf.value).lower()
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def _has_mdi_client(win32gui, hwnd: int) -> bool:
+    """True for AutoCAD's main frame, which hosts the drawings in an MDIClient."""
+    found: list[int] = []
+
+    def cb(child, _):
+        if win32gui.GetClassName(child) == "MDIClient":
+            found.append(child)
+            return False
+        return True
+
+    try:
+        win32gui.EnumChildWindows(hwnd, cb, None)
+    except Exception:
+        pass  # EnumChildWindows raises when the callback stops enumeration early
+    return bool(found)
+
+
 def find_autocad_window() -> int | None:
-    """Find the AutoCAD LT window handle by checking window titles."""
+    """Find the main window of a running AutoCAD, AutoCAD LT or AutoCAD vertical.
+
+    Matches by process (acad.exe / acadlt.exe) rather than by title, which
+    varies by product ("Autodesk Civil 3D 2026", "AutoCAD LT 2025", ...) and
+    language. Palettes and dialogs of the same process are skipped: only the
+    frame with an MDIClient can take the dispatch keystrokes.
+    """
     if sys.platform != "win32":
         return None
     try:
         import win32gui
-
-        windows: list[int] = []
-
-        def callback(hwnd, result):
-            if win32gui.IsWindowVisible(hwnd):
-                text = win32gui.GetWindowText(hwnd).lower()
-                if "autocad" in text and ("drawing" in text or ".dwg" in text):
-                    result.append(hwnd)
-            return True
-
-        win32gui.EnumWindows(callback, windows)
-        return windows[0] if windows else None
     except ImportError:
         return None
+
+    windows: list[int] = []
+
+    def callback(hwnd, result):
+        if win32gui.IsWindowVisible(hwnd) and _process_exe_name(hwnd) in AUTOCAD_EXES:
+            if _has_mdi_client(win32gui, hwnd):
+                result.append(hwnd)
+        return True
+
+    win32gui.EnumWindows(callback, windows)
+    return windows[0] if windows else None
 
 
 class FileIPCBackend(AutoCADBackend):
@@ -86,7 +137,7 @@ class FileIPCBackend(AutoCADBackend):
         """Find AutoCAD window and verify dispatcher is loaded."""
         self._hwnd = find_autocad_window()
         if not self._hwnd:
-            return CommandResult(ok=False, error="AutoCAD LT window not found")
+            return CommandResult(ok=False, error="AutoCAD window not found")
 
         # Set up screenshot provider
         try:

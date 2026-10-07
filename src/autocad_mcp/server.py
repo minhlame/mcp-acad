@@ -540,8 +540,9 @@ async def send_code_to_autocad(
 ) -> str:
     """Send C# code to AutoCAD for execution: the AutoCAD counterpart of
     send_code_to_revit and send_code_to_navisworks. Use it for anything the
-    other tools do not cover. Needs full AutoCAD 2021-2024 with the MCP Bridge
-    add-in (addin/); AutoCAD LT cannot run .NET code, use
+    other tools do not cover. Needs full AutoCAD 2021-2027, or a product
+    built on it (Civil 3D, Plant 3D, ...), with the MCP Bridge add-in
+    (addin/); AutoCAD LT cannot run .NET code, use
     system(operation="execute_lisp") there instead.
 
     `code` is the BODY of

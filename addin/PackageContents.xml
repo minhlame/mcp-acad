@@ -17,10 +17,10 @@
                     AppVersion="1.1.0"
                     Name="AutoCAD MCP Bridge"
                     Description="HTTP bridge that lets the AutoCAD MCP server run C# code inside AutoCAD"
-                    Author="MCP-ACAD"
+                    Author="Archetype Vietnam BIM Team 2026"
                     ProductCode="{6E4C1F0A-8B2D-4C57-9A31-2F7D5B8E1C44}"
                     UpgradeCodes="{0B9E7A52-3C1D-4F86-B2E4-9D6A1C3F5E27}">
-  <CompanyDetails Name="MCP-ACAD" />
+  <CompanyDetails Name="Archetype Vietnam BIM Team 2026" />
   <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.0" />
 
   <Components Description="AutoCAD 2021-2024 (.NET Framework 4.8)">

@@ -78,3 +78,6 @@ installer/.tools/
 installer/build/
 installer/stage/
 installer/dist/
+
+# Local installer archive (too large for GitHub)
+installer.zip

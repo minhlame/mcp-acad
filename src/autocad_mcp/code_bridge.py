@@ -16,8 +16,9 @@ from autocad_mcp.config import BRIDGE_PORT
 
 NOT_REACHABLE_HINT = (
     "The AutoCAD MCP Bridge add-in is not answering on localhost:{port}. Check that full "
-    "AutoCAD 2021-2024 is open (AutoCAD LT cannot run .NET add-ins), that the add-in is "
-    "installed (addin/Install-Addin.ps1), and type MCPBRIDGE in AutoCAD to see its status."
+    "AutoCAD 2021-2027 or a product built on it (Civil 3D, Plant 3D, ...) is open "
+    "(AutoCAD LT cannot run .NET add-ins), that the add-in is installed "
+    "(addin/Install-Addin.ps1), and type MCPBRIDGE in AutoCAD to see its status."
 )
 
 

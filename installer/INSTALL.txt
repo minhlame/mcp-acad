@@ -50,8 +50,17 @@ AutoCAD.
 3. Browse to
     %LOCALAPPDATA%\Programs\AutoCAD MCP\lisp-code\mcp_dispatch.lsp
    and click Load. The command line shows "MCP Dispatch ... loaded".
+   If AutoCAD shows a "Security - Unsigned Executable File" warning,
+   click "Always Load".
 4. To load it automatically every time: in the same APPLOAD dialog, click
    Contents... under Startup Suite, then Add... and pick the same file.
+5. Optional, to stop the security warning for good: Options > Files >
+   Trusted Locations > Add, and add
+    %LOCALAPPDATA%\Programs\AutoCAD MCP\lisp-code
+
+Works in AutoCAD LT 2024 and newer, full AutoCAD, and products built on
+it (Civil 3D, Map 3D, Plant 3D, Architecture, MEP, Electrical,
+Mechanical, Advance Steel). AutoCAD LT 2023 and older have no AutoLISP.
 
 
 4. CHECK THE C# BRIDGE (FULL AUTOCAD ONLY)
@@ -59,6 +68,9 @@ AutoCAD.
 Type MCPBRIDGE in AutoCAD. It should report that the bridge is listening
 on http://localhost:8766/. AutoCAD LT cannot load .NET add-ins, so skip
 this step on LT.
+
+The bridge loads automatically in AutoCAD 2021-2027 and in products built
+on it such as Civil 3D. AutoCAD 2020 and older are not supported.
 
 
 5. TEST IT
@@ -80,6 +92,9 @@ that ends in "mcp-acad". Register that server with Claude Code:
 
 TROUBLESHOOTING
 ---------------
+- Setup closes straight away and nothing is installed: company security
+  software is blocking it (it may block programs that run from the TEMP
+  folder). Ask IT to allow AutoCAD-MCP-Setup-<version>.exe.
 - "AutoCAD is running" during Setup: close every AutoCAD window, then
   click Retry.
 - Commands time out: make sure mcp_dispatch.lsp is loaded in the drawing
