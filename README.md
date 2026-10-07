@@ -25,8 +25,8 @@ The server exposes **8 consolidated tools** (`drawing`, `entity`, `layer`, `bloc
 ### 1. Clone and install
 
 ```powershell
-git clone https://github.com/puran-water/autocad-mcp.git
-cd autocad-mcp
+git clone https://github.com/minhlame/mcp-acad.git
+cd mcp-acad
 uv sync
 ```
 
@@ -49,7 +49,7 @@ Add to your MCP client configuration (e.g. Claude Desktop `claude_desktop_config
 {
   "mcpServers": {
     "autocad-mcp": {
-      "command": "C:\\path\\to\\autocad-mcp\\.venv\\Scripts\\python.exe",
+      "command": "C:\\path\\to\\mcp-acad\\.venv\\Scripts\\python.exe",
       "args": ["-m", "autocad_mcp"],
       "env": { "AUTOCAD_MCP_BACKEND": "auto" }
     }
@@ -72,7 +72,7 @@ If your MCP client runs in WSL (e.g. Claude Code), launch the server through `cm
     "autocad-mcp": {
       "type": "stdio",
       "command": "cmd.exe",
-      "args": ["/d", "/s", "/c", "cd /d C:\\path\\to\\autocad-mcp && .venv\\Scripts\\python.exe -m autocad_mcp"],
+      "args": ["/d", "/s", "/c", "cd /d C:\\path\\to\\mcp-acad && .venv\\Scripts\\python.exe -m autocad_mcp"],
       "env": { "AUTOCAD_MCP_BACKEND": "auto" }
     }
   }
