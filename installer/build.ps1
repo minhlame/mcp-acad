@@ -12,15 +12,15 @@
                  autoloader bundle in stage\AcadMcpBridge.bundle.
       3. Server  fresh venv in build\venv with only the declared dependencies
                  (no matplotlib), frozen by PyInstaller into build\dist.
-      4. Bundle  build\mcpb\ = manifest.json + server\, validated and packed
-                 into stage\MCP-ACAD.mcpb.
+      4. Bundle  build\mcpb\ = manifest.json + icon.png + server\, validated, packed
+                 into stage\MCP-ACAD.mcpb and tested over stdio (tests\test_mcpb.py).
       5. Setup   Inno Setup compiles AutoCAD-MCP.iss into dist\ and copies
                  INSTALL.txt (the installation guide) beside it.
 
     The version comes from pyproject.toml.
 
 .PARAMETER SkipTests
-    Skip the add-in compile check.
+    Skip the add-in compile check and the bundle test.
 #>
 param([switch]$SkipTests)
 
@@ -43,6 +43,10 @@ function Invoke-Checked([string]$what, [scriptblock]$block) {
 }
 
 $version = (Select-String -Path (Join-Path $root "pyproject.toml") -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+$pkgVersion = (Select-String -Path (Join-Path $root "src\autocad_mcp\__init__.py") -Pattern '^__version__\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+if ($pkgVersion -ne $version) {
+    throw "Version mismatch: pyproject.toml says $version, src\autocad_mcp\__init__.py says $pkgVersion"
+}
 Write-Host "AutoCAD MCP $version"
 
 # ── 1. Tools ────────────────────────────────────────────────────────────────
@@ -125,9 +129,14 @@ $manifest.version = $version
 # No byte-order mark: Windows PowerShell's utf8 encoding adds one and mcpb rejects it.
 [IO.File]::WriteAllText((Join-Path $mcpb "manifest.json"), ($manifest | ConvertTo-Json -Depth 10),
                         (New-Object Text.UTF8Encoding $false))
+Copy-Item (Join-Path $here "mcpb\icon.png") $mcpb
 Copy-Item (Join-Path $dist "autocad-mcp") (Join-Path $mcpb "server") -Recurse
 Invoke-Checked "mcpb validate" { npx -y @anthropic-ai/mcpb validate (Join-Path $mcpb "manifest.json") }
 Invoke-Checked "mcpb pack" { npx -y @anthropic-ai/mcpb pack $mcpb (Join-Path $stage "MCP-ACAD.mcpb") }
+if (-not $SkipTests) {
+    # Drives the packed bundle over stdio exactly as its manifest tells a host to start it.
+    Invoke-Checked "Bundle test" { & $python (Join-Path $root "tests\test_mcpb.py") (Join-Path $stage "MCP-ACAD.mcpb") }
+}
 
 # ── 5. Setup ────────────────────────────────────────────────────────────────
 Step "Installer"

@@ -9,10 +9,16 @@ from __future__ import annotations
 
 import asyncio
 
+# Load ezdxf, and with it numpy, before the stdio transport starts reading stdin. numpy's
+# native libraries (OpenBLAS with the gfortran runtime) query the standard handles when
+# they load, and on Windows that query waits behind the transport's pending read of stdin.
+# Imported lazily inside the first tool call (ezdxf backend), it hung until the client
+# happened to send another message.
+import ezdxf  # noqa: F401
 import structlog
 from mcp.server.fastmcp import FastMCP
 
-from autocad_mcp import code_bridge
+from autocad_mcp import __version__, code_bridge
 from autocad_mcp.client import (
     _error,
     _json,
@@ -28,6 +34,9 @@ ToolResult = str | list
 log = structlog.get_logger()
 
 mcp = FastMCP("autocad-mcp")
+# FastMCP takes no version argument, so the handshake would report the mcp library's
+# version; report this server's instead.
+mcp._mcp_server.version = __version__
 
 
 # ==========================================================================

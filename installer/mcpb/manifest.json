@@ -1,13 +1,20 @@
 {
-  "manifest_version": "0.2",
+  "manifest_version": "0.3",
   "name": "MCP-ACAD",
   "display_name": "AutoCAD MCP",
   "version": "0.0.0",
   "description": "MCP server for AutoCAD and AutoCAD LT: drawing, entities, layers, blocks, P&ID, AutoLISP and C# code execution.",
-  "long_description": "Drives AutoCAD from Claude. AutoCAD LT 2024+ and full AutoCAD work through the AutoLISP dispatcher (mcp_dispatch.lsp, loaded with APPLOAD). Full AutoCAD 2021-2027 also gets send_code_to_autocad, which runs C# inside the open drawing through the AutoCAD MCP Bridge add-in. Without AutoCAD the server falls back to headless DXF generation. Install with the AutoCAD MCP Setup program, which also installs the add-in and the LISP files.",
+  "long_description": "Drives AutoCAD from Claude. AutoCAD LT 2024+ and full AutoCAD work through the AutoLISP dispatcher (mcp_dispatch.lsp, loaded with APPLOAD). Full AutoCAD 2021-2027 also gets send_code_to_autocad, which runs C# inside the open drawing through the AutoCAD MCP Bridge add-in. Without AutoCAD the server falls back to headless DXF generation. Install with the AutoCAD MCP Setup program, which also installs the add-in and the LISP files. The server is a self-contained Windows program: no Python installation is needed.",
   "author": {
     "name": "Archetype Vietnam BIM Team 2026"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/minhlame/mcp-acad"
+  },
+  "homepage": "https://github.com/minhlame/mcp-acad",
+  "documentation": "https://github.com/minhlame/mcp-acad/blob/main/README.md",
+  "icon": "icon.png",
   "keywords": ["MCP", "AutoCAD", "AutoCAD LT", "DWG", "Archetype Vietnam"],
   "license": "MIT",
   "server": {
@@ -17,8 +24,43 @@
       "command": "${__dirname}/server/autocad-mcp.exe",
       "args": [],
       "env": {
-        "AUTOCAD_MCP_BACKEND": "auto"
+        "AUTOCAD_MCP_BACKEND": "${user_config.backend}",
+        "AUTOCAD_MCP_IPC_TIMEOUT": "${user_config.ipc_timeout}",
+        "AUTOCAD_MCP_ONLY_TEXT": "${user_config.only_text}",
+        "CTO_LIBRARY_PATH": "${user_config.cto_library_path}"
       }
+    }
+  },
+  "user_config": {
+    "backend": {
+      "type": "string",
+      "title": "Backend",
+      "description": "auto (AutoCAD when it is open, otherwise headless DXF), file_ipc (AutoCAD only) or ezdxf (headless DXF only).",
+      "default": "auto",
+      "required": false
+    },
+    "ipc_timeout": {
+      "type": "number",
+      "title": "AutoCAD command timeout (seconds)",
+      "description": "How long to wait for AutoCAD to answer a command. Raise it for slow drawings.",
+      "default": 10,
+      "min": 1,
+      "max": 300,
+      "required": false
+    },
+    "only_text": {
+      "type": "boolean",
+      "title": "Text-only results",
+      "description": "Never attach screenshots to results. Saves context on long sessions.",
+      "default": false,
+      "required": false
+    },
+    "cto_library_path": {
+      "type": "directory",
+      "title": "P&ID symbol library",
+      "description": "Folder of the CTO P&ID symbol library used by the pid tool.",
+      "default": "C:/PIDv4-CTO",
+      "required": false
     }
   },
   "tools": [

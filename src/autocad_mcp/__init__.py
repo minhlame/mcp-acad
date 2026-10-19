@@ -1,3 +1,4 @@
-"""AutoCAD MCP Server v3.0 — File IPC + ezdxf headless backend."""
+"""AutoCAD MCP Server v3 — File IPC + ezdxf headless backend."""
 
-__version__ = "3.0.0"
+# Must match "version" in pyproject.toml; installer\build.ps1 refuses to build otherwise.
+__version__ = "3.2.2"
