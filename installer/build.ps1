@@ -15,7 +15,11 @@
       4. Bundle  build\mcpb\ = manifest.json + icon.png + server\, validated, packed
                  into stage\MCP-ACAD.mcpb and tested over stdio (tests\test_mcpb.py).
       5. Setup   Inno Setup compiles AutoCAD-MCP.iss into dist\ and copies
-                 INSTALL.txt (the installation guide) beside it.
+                 INSTALL.txt (the installation guide) beside it. Skipped, with a
+                 warning, when Inno Setup is not installed.
+      6. Portable  pack-portable.ps1 builds dist\AutoCAD-MCP-<version>-Portable.zip:
+                 the same install with no EXE (Install.cmd runs
+                 Install-AutoCAD-MCP.ps1), for PCs that block Setup.
 
     The version comes from pyproject.toml.
 
@@ -72,7 +76,8 @@ if (-not ((& $dotnet --list-runtimes) -match '^Microsoft\.NETCore\.App 8\.')) {
 $env:DOTNET_ROOT = Join-Path $tools "dotnet"   # lets the net10 compile check find its runtime
 $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
           "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $iscc) { throw "Inno Setup 6 not found: install it from https://jrsoftware.org/isdl.php" }
+# The portable zip is a complete install on its own, so a missing Inno Setup only skips the EXE.
+if (-not $iscc) { Write-Warning "Inno Setup 6 not found: the Setup EXE will not be built (install it from https://jrsoftware.org/isdl.php)" }
 if (-not (Get-Command npx -ErrorAction SilentlyContinue)) { throw "Node.js (npx) not found: install it from https://nodejs.org" }
 $python = (Get-Command python -ErrorAction Stop).Source
 "dotnet  $dotnet`nISCC    $iscc`npython  $python"
@@ -142,11 +147,17 @@ if (-not $SkipTests) {
 Step "Installer"
 New-Item -ItemType Directory -Force (Join-Path $stage "lisp-code") | Out-Null
 Copy-Item (Join-Path $root "lisp-code\*.lsp") (Join-Path $stage "lisp-code")
-Push-Location $here
-try { Invoke-Checked "ISCC" { & $iscc /Q "/DAppVersion=$version" "AutoCAD-MCP.iss" } }
-finally { Pop-Location }
-
-$exe = Join-Path $here "dist\AutoCAD-MCP-Setup-$version.exe"
+New-Item -ItemType Directory -Force (Join-Path $here "dist") | Out-Null
 # Ship the guide next to the Setup program too, so it can be read before running it.
 Copy-Item (Join-Path $here "INSTALL.txt") (Join-Path $here "dist\INSTALL.txt") -Force
-Write-Host ("`nBuilt {0} ({1:N0} MB)" -f $exe, ((Get-Item $exe).Length / 1MB)) -ForegroundColor Green
+if ($iscc) {
+    Push-Location $here
+    try { Invoke-Checked "ISCC" { & $iscc /Q "/DAppVersion=$version" "AutoCAD-MCP.iss" } }
+    finally { Pop-Location }
+    $exe = Join-Path $here "dist\AutoCAD-MCP-Setup-$version.exe"
+    Write-Host ("`nBuilt {0} ({1:N0} MB)" -f $exe, ((Get-Item $exe).Length / 1MB)) -ForegroundColor Green
+}
+
+# ── 6. Portable package ─────────────────────────────────────────────────────
+Step "Portable package (no EXE)"
+& (Join-Path $here "pack-portable.ps1") -Version $version

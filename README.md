@@ -219,13 +219,18 @@ The File IPC backend sends keystrokes to AutoCAD's MDIClient window via `PostMes
 
 Close AutoCAD before installing or uninstalling: it locks the add-in. Uninstalling removes the add-in and the LISP files; remove the extension in Claude Desktop > Settings > Extensions.
 
+### Portable package (no EXE)
+
+For PCs that block the Setup program or ask for admin rights, `AutoCAD-MCP-<version>-Portable.zip` installs the same files in the same places with PowerShell only: extract it and double-click `Install.cmd` (`Install.cmd -SkipClaude` leaves Claude Desktop alone, `Install.cmd -Uninstall` removes it). `Install-AutoCAD-MCP.ps1` also adds `MCP-ACAD.mcpb` to Claude Desktop directly with `Install-ClaudeExtension.ps1` (adapted from ArcheTools); if Claude Desktop is open it opens the `.mcpb` instead, so Claude shows its install prompt. It creates Start menu shortcuts for the guide and for uninstalling.
+
 Build it with:
 
 ```powershell
-installer\build.ps1        # -> installer\dist\AutoCAD-MCP-Setup-<version>.exe
+installer\build.ps1          # -> installer\dist\AutoCAD-MCP-Setup-<version>.exe and AutoCAD-MCP-<version>-Portable.zip
+installer\pack-portable.ps1  # re-pack only the zip from installer\stage, after editing the install scripts
 ```
 
-It needs Python 3.10+, Node.js (for `npx @anthropic-ai/mcpb`) and Inno Setup 6, and downloads the .NET 10 SDK and .NET 8 runtime into `installer\.tools` on first run. The version comes from `pyproject.toml`. Headless screenshots (matplotlib) are not included; the frozen server skips them.
+It needs Python 3.10+, Node.js (for `npx @anthropic-ai/mcpb`) and Inno Setup 6 (without it only the EXE is skipped), and downloads the .NET 10 SDK and .NET 8 runtime into `installer\.tools` on first run. The version comes from `pyproject.toml`. Headless screenshots (matplotlib) are not included; the frozen server skips them.
 
 ## Development
 

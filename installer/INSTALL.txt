@@ -26,6 +26,20 @@ Setup installs, for the current Windows user only:
 - the AutoLISP dispatcher and the Claude Desktop extension, in
     %LOCALAPPDATA%\Programs\AutoCAD MCP
 
+NO EXE ALLOWED? USE THE PORTABLE PACKAGE
+On company PCs that block the Setup program or ask for an administrator
+password, use AutoCAD-MCP-<version>-Portable.zip instead. It installs the
+same files in the same places, with no EXE and no admin rights:
+1. Close AutoCAD.
+2. Right-click the zip > Extract All. (Running it from inside the zip
+   does not work.)
+3. Open the extracted folder and double-click Install.cmd.
+4. It also adds the extension to Claude Desktop, so skip step 2 below -
+   unless Claude Desktop was open: then it shows Claude's install
+   prompt instead; click Install.
+To remove it later: Start menu > AutoCAD MCP > Uninstall AutoCAD MCP
+(or run Install.cmd -Uninstall from the extracted folder).
+
 
 2. ADD THE EXTENSION TO CLAUDE DESKTOP
 --------------------------------------
@@ -94,7 +108,11 @@ TROUBLESHOOTING
 ---------------
 - Setup closes straight away and nothing is installed: company security
   software is blocking it (it may block programs that run from the TEMP
-  folder). Ask IT to allow AutoCAD-MCP-Setup-<version>.exe.
+  folder). Use the portable package instead (see step 1), or ask IT to
+  allow AutoCAD-MCP-Setup-<version>.exe.
+- Install.cmd closes straight away or says scripts are disabled: your
+  company blocks PowerShell scripts by policy. Ask IT to allow
+  Install-AutoCAD-MCP.ps1, or to run Install.cmd for you.
 - "AutoCAD is running" during Setup: close every AutoCAD window, then
   click Retry.
 - Commands time out: make sure mcp_dispatch.lsp is loaded in the drawing
@@ -107,6 +125,9 @@ UPDATE OR UNINSTALL
 -------------------
 - Update: close AutoCAD and run the newer Setup. Then install the new
   MCP-ACAD.mcpb in Claude Desktop again (step 2).
+  With the portable package: close AutoCAD, extract the newer zip and
+  run its Install.cmd. It updates the Claude Desktop extension too.
 - Uninstall: Windows Settings > Apps > Installed apps > AutoCAD MCP >
-  Uninstall (close AutoCAD first). Then remove the extension in
+  Uninstall (close AutoCAD first). Portable install: Start menu >
+  AutoCAD MCP > Uninstall AutoCAD MCP. Then remove the extension in
   Claude Desktop > Settings > Extensions.
